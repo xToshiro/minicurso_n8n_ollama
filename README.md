@@ -1,0 +1,1 @@
+# minicurso_n8n_ollama
