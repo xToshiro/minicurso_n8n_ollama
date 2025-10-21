@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo do Curso: N8N e Ollama</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Muted Teal -->
+    <!-- Application Structure Plan: The SPA is designed as a single-page vertical scroll experience, reflecting the linear progression of a course. A sticky top navigation allows users to jump between the four main modules. The core of the design is a custom vertical timeline/stepper component built with HTML/CSS, which presents each lesson chronologically within its module. This structure was chosen because it's highly intuitive for a syllabus, visually representing the learning journey from start to finish. It prioritizes clarity and ease of navigation over a complex dashboard, as the primary user task is to understand the course content and flow. -->
+    <!-- Visualization & Content Choices: 1. Course Overview Chart: A donut chart (Chart.js) shows the distribution of lessons per module. Goal: Inform. Interaction: Hover tooltips. Justification: Provides a quick, high-level visual summary of the course's structure. 2. Main Content Timeline: A vertical stepper/timeline (HTML/CSS) details each lesson. Goal: Organize/Show Progression. Interaction: Smooth scroll navigation. Justification: This is the most logical and engaging way to display a chronological schedule. 3. Technology Tags: Simple styled tags (HTML/CSS) list key tools for each lesson. Goal: Inform. Interaction: None. Justification: Clear and direct way to highlight technologies without visual clutter. All visualizations use Canvas (via Chart.js) or are built with structured HTML/CSS, adhering to the NO SVG/Mermaid constraint. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #3f3f46;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 400px;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            position: relative;
+            padding-bottom: 4px;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #14b8a6;
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header id="header" class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <span class="text-2xl font-bold text-gray-800">N8N + Ollama</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4" id="nav-menu">
+                        <a href="#module-1" class="nav-link text-gray-600 hover:text-teal-600 px-3 py-2 rounded-md text-sm font-medium">Módulo 1</a>
+                        <a href="#module-2" class="nav-link text-gray-600 hover:text-teal-600 px-3 py-2 rounded-md text-sm font-medium">Módulo 2</a>
+                        <a href="#module-3" class="nav-link text-gray-600 hover:text-teal-600 px-3 py-2 rounded-md text-sm font-medium">Módulo 3</a>
+                        <a href="#module-4" class="nav-link text-gray-600 hover:text-teal-600 px-3 py-2 rounded-md text-sm font-medium">Módulo 4</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <section class="text-center mb-20">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight">
+                Cronograma Interativo do Minicurso
+            </h1>
+            <p class="mt-4 max-w-3xl mx-auto text-lg text-gray-600">
+                Automatização Inteligente com N8N e Ollama
+            </p>
+            <p class="mt-6 text-xl text-gray-700 font-medium">
+                Criado por: Jairo Ivo Castro Brito
+            </p>
+            <p class="mt-2 text-lg text-gray-600 font-medium">
+                Orientador: Bruno Vieira Bertoncini
+            </p>
+        </section>
+
+        <section class="mb-24 bg-white p-8 rounded-2xl shadow-lg">
+             <h2 class="text-3xl font-bold text-center text-gray-800 mb-2">Estrutura do Curso</h2>
+             <p class="text-center text-gray-600 mb-8">O curso está dividido em 15 aulas práticas, focadas em construir uma base sólida e aplicá-la em projetos reais. A distribuição das aulas por módulo ajuda a visualizar a progressão do aprendizado, começando com os fundamentos de cada ferramenta e culminando em um projeto final integrador.</p>
+            <div class="chart-container">
+                <canvas id="courseStructureChart"></canvas>
+            </div>
+        </section>
+
+        <div id="course-content">
+        </div>
+    </main>
+
+    <footer class="bg-white mt-24">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+            <p>&copy; 2025 Minicurso N8N + Ollama. Todos os direitos reservados.</p>
+            <p class="text-sm mt-2">Desenvolvido por Jairo Ivo Castro Brito</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const courseData = {
+                modules: [
+                    {
+                        id: 'module-1',
+                        title: 'Módulo 1: Fundamentos do Ollama - Sua IA Local',
+                        lessons: [
+                            { title: 'Aula 1: Introdução aos LLMs e Ollama', description: 'Exploraremos o que são Modelos de Linguagem (LLMs), as vantagens de executá-los localmente (privacidade, custo, personalização) e faremos uma introdução completa ao Ollama, mostrando como ele simplifica o uso de IAs e quais são os modelos mais populares como Llama 3 e Phi 3.' },
+                            { title: 'Aula 2: Instalação e Configuração do Ollama (Windows e Docker)', description: 'Guia prático para instalar o Ollama em dois ambientes: diretamente no Windows para simplicidade e via Docker para uma solução multiplataforma. Aprenderemos os comandos essenciais da CLI (`run`, `list`, `pull`) para baixar e interagir com nosso primeiro modelo de IA.' },
+                            { title: 'Aula 3: Open Web UI - Uma Interface Gráfica para o Ollama', description: 'Instalaremos e configuraremos o Open Web UI, uma interface gráfica poderosa para o Ollama, utilizando Docker Compose para orquestrar os dois contêineres. Faremos um tour completo pela interface, explorando o chat, o gerenciamento de modelos e as configurações avançadas.' },
+                            { title: 'Aula 4: Interagindo com Ollama via API', description: 'Nesta aula, vamos nos aprofundar na API REST do Ollama. Aprenderemos a enviar prompts e receber respostas de forma programática, usando ferramentas como cURL ou Insomnia para testar os endpoints e entender os parâmetros mais importantes da requisição.' }
+                        ]
+                    },
+                    {
+                        id: 'module-2',
+                        title: 'Módulo 2: Fundamentos do N8N - Automação com Docker e Acesso Externo',
+                        lessons: [
+                            { title: 'Aula 5: Introdução à Automação de Fluxos de Trabalho com N8N', description: 'Apresentação completa do N8N e seu papel no mundo da automação. Abordaremos os conceitos fundamentais da plataforma, como Workflows, Nodes, Connections e Credentials, além de um tour inicial pela interface para familiarização.' },
+                            { title: 'Aula 6: Instalação e Configuração do N8N com Docker', description: 'Passo a passo detalhado para subir uma instância do N8N utilizando Docker. Focaremos em como garantir a persistência dos dados e workflows através de volumes, assegurando que seu trabalho não seja perdido ao reiniciar o contêiner.' },
+                            { title: 'Aula 7: Expondo seu N8N Localmente com Ngrok', description: 'Aula essencial para quem deseja conectar o N8N a serviços externos que exigem um endpoint público (webhooks). Aprenderemos a instalar, autenticar e usar o Ngrok para criar um túnel HTTPS seguro para a sua instância local do N8N.' },
+                            { title: 'Aula 8: Construindo seu Primeiro Workflow Automatizado', description: 'Mão na massa: construiremos nosso primeiro fluxo de trabalho do zero. Vamos explorar nodes essenciais como `Start`, `Schedule` e `Webhook`, e aprender a manipular dados com o node `Code` em um exemplo prático e funcional.' }
+                        ]
+                    },
+                    {
+                        id: 'module-3',
+                        title: 'Módulo 3: Unindo Forças - Projetos com N8N e Ollama',
+                        lessons: [
+                            { title: 'Aula 9: Conectando N8N ao Ollama', description: 'O ponto de encontro das duas ferramentas. Aprenderemos a configurar o node `HTTP Request` no N8N para se comunicar com a API do Ollama, estruturando a chamada, enviando o prompt e tratando a resposta da IA dentro do fluxo de trabalho.' },
+                            { title: 'Aula 10: Projeto Prático 1 - Classificador de E-mails', description: 'Primeiro projeto prático integrando as ferramentas. Criaremos um workflow que lê e-mails de uma caixa de entrada, usa o Ollama para classificá-los (ex: spam, importante, urgente) e os move automaticamente para pastas específicas.' },
+                            { title: 'Aula 11: Projeto Prático 2 - Gerador de Conteúdo para Redes Sociais', description: 'Automatizaremos a criação de conteúdo. O workflow irá monitorar um feed RSS de notícias, enviará o conteúdo para o Ollama criar um resumo ou um post e, em seguida, publicará a mensagem em um canal do Discord ou Telegram.' },
+                            { title: 'Aula 12: Projeto Prático 3 - Chatbot Básico com Webhook', description: 'Construiremos um chatbot simples. O N8N ficará escutando em um endpoint de Webhook, receberá uma pergunta, a enviará para o Ollama processar e retornará a resposta da IA em tempo real para quem fez a requisição.' }
+                        ]
+                    },
+                    {
+                        id: 'module-4',
+                        title: 'Módulo 4: Projeto Final, Tópicos Avançados e Encerramento',
+                        lessons: [
+                            { title: 'Aula 13: Projeto Final - Chatbot com Análise de Documentos via Telegram', description: 'O projeto mais complexo do curso. Criaremos um bot no Telegram que recebe arquivos (PDF/TXT), extrai o texto, e permite que o usuário "converse" com o documento, fazendo perguntas que o Ollama responderá com base no conteúdo.' },
+                            { title: 'Aula 14: Boas Práticas e Dicas Avançadas', description: 'Além dos projetos, discutiremos como criar workflows robustos e escaláveis. Abordaremos tratamento de erros, o uso de sub-workflows para modularizar a lógica e como gerenciar credenciais de forma segura dentro do N8N.' },
+                            { title: 'Aula 15: Encerramento e Próximos Passos', description: 'Recapitulação geral de todo o conteúdo abordado, uma sessão aberta de Dúvidas e Respostas para solidificar o conhecimento e uma discussão sobre ideias para projetos futuros e como continuar evoluindo no uso das ferramentas.' }
+                        ]
+                    }
+                ]
+            };
+
+            const contentContainer = document.getElementById('course-content');
+
+            courseData.modules.forEach(module => {
+                const section = document.createElement('section');
+                section.id = module.id;
+                section.className = 'mb-20';
+
+                let lessonsHtml = module.lessons.map((lesson, index) => `
+                    <div class="flex">
+                        <div class="flex flex-col items-center mr-6">
+                            <div class="flex items-center justify-center w-12 h-12 bg-teal-500 text-white rounded-full font-bold text-lg flex-shrink-0">
+                                ${lesson.title.match(/\d+/)[0]}
+                            </div>
+                            ${index < module.lessons.length - 1 ? '<div class="w-px h-full bg-gray-300"></div>' : ''}
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-md flex-1 mb-8 border border-gray-200 hover:shadow-lg transition-shadow duration-300">
+                            <h4 class="text-xl font-semibold text-gray-800 mb-2">${lesson.title}</h4>
+                            <p class="text-gray-600 text-base leading-relaxed">${lesson.description}</p>
+                        </div>
+                    </div>
+                `).join('');
+
+                section.innerHTML = `
+                    <h3 class="text-3xl font-bold text-gray-800 mb-12">${module.title}</h3>
+                    <div class="relative">
+                        ${lessonsHtml}
+                    </div>
+                `;
+                contentContainer.appendChild(section);
+            });
+
+            const ctx = document.getElementById('courseStructureChart').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: courseData.modules.map(m => m.title.split(':')[0]),
+                    datasets: [{
+                        label: 'Aulas por Módulo',
+                        data: courseData.modules.map(m => m.lessons.length),
+                        backgroundColor: [
+                            'rgba(20, 184, 166, 0.7)',
+                            'rgba(13, 148, 136, 0.7)',
+                            'rgba(15, 118, 110, 0.7)',
+                            'rgba(17, 94, 89, 0.7)',
+                        ],
+                        borderColor: [
+                            'rgba(20, 184, 166, 1)',
+                            'rgba(13, 148, 136, 1)',
+                            'rgba(15, 118, 110, 1)',
+                            'rgba(17, 94, 89, 1)',
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    family: 'Inter'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.raw + ' aulas';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const navLinks = document.querySelectorAll('#nav-menu a');
+            const sections = document.querySelectorAll('main section[id]');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href').substring(1) === entry.target.id);
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px" });
+
+            sections.forEach(section => observer.observe(section));
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = e.currentTarget.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        const headerOffset = document.getElementById('header').offsetHeight;
+                        const elementPosition = targetElement.getBoundingClientRect().top;
+                        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+                  
+                        window.scrollTo({
+                            top: offsetPosition,
+                            behavior: "smooth"
+                        });
+                    }
+                });
+            });
+
+        });
+    </script>
+
+</body>
+</html>
+
